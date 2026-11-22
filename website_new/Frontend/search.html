@@ -1,0 +1,92 @@
+<h1 class="text-2xl font-bold mb-4">Find Best Resource</h1>
+
+<form id="searchForm" class="space-y-4">
+    <div>
+        <label class="font-medium">Start Time</label>
+        <input type="time" id="start_time" class="border p-2 w-full">
+    </div>
+
+    <div>
+        <label class="font-medium">End Time</label>
+        <input type="time" id="end_time" class="border p-2 w-full">
+    </div>
+
+    <div>
+        <label class="font-medium">Resource Type</label>
+        <select id="category" class="border p-2 w-full">
+            <option value="">Any</option>
+            <option value="Study Space">Study Space</option>
+            <option value="Computer Lab">Computer Lab</option>
+            <option value="Tutoring">Tutoring</option>
+        </select>
+    </div>
+
+    <div>
+        <label class="font-medium">Max Walking Time (minutes)</label>
+        <input type="number" id="max_walk" class="border p-2 w-full" placeholder="e.g., 6">
+    </div>
+
+    <div>
+        <label class="font-medium">Noise Preference</label>
+        <select id="noise_pref" class="border p-2 w-full">
+            <option value="">Any</option>
+            <option value="Quiet">Quiet</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Collaborative">Collaborative</option>
+        </select>
+    </div>
+
+    <div>
+        <label class="font-medium">Amenities</label>
+        <input type="text" id="amenities" class="border p-2 w-full" placeholder="WiFi, Outlets">
+    </div>
+
+    <button type="button" onclick="searchResources()" 
+            class="bg-blue-600 text-white px-4 py-2 rounded">
+        Search
+    </button>
+</form>
+
+<div id="results" class="mt-6"></div>
+
+<script>
+async function searchResources() {
+    const body = {
+        start_time: document.getElementById("start_time").value,
+        end_time: document.getElementById("end_time").value,
+        category: document.getElementById("category").value,
+        max_walk: document.getElementById("max_walk").value,
+        noise_pref: document.getElementById("noise_pref").value,
+        amenities: document.getElementById("amenities").value
+    };
+
+    const res = await fetch("http://127.0.0.1:5000/search_resources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+    renderResults(data);
+}
+
+function renderResults(results) {
+    const container = document.getElementById("results");
+    container.innerHTML = "";
+
+    results.forEach(r => {
+        container.innerHTML += `
+            <div class="p-4 bg-white shadow rounded mb-4">
+                <h2 class="text-xl font-semibold">${r.name}</h2>
+                <p class="text-gray-600">${r.category}</p>
+                <p class="font-medium">${r.building}</p>
+                <p>Noise: ${r.noise_level}</p>
+                <p>Outlets: ${r.outlets}</p>
+                <p>Walk: ${r.walk_minutes} min</p>
+                <p>Available: ${r.available_start} – ${r.available_end}</p>
+                <p class="text-blue-600 font-bold">Match Score: ${r.score}</p>
+            </div>
+        `;
+    });
+}
+</script>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Campus Crew Resources</title>
+  <script async
+  src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&callback=initMap">
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-6">
+
+  <!-- NAVBAR -->
+  <nav class="bg-blue-600 text-white p-4 flex gap-6 justify-center">
+    <a href="index.html" class="hover:underline">Resources</a>
+    <a href="schedule.html" class="hover:underline">Schedule</a>
+    <a href="preferences.html" class="hover:underline">Preferences</a>
+    <a href="submit_resource.html" class="hover:underline">Suggest Resource</a>
+    <a href="search.html" class="hover:underline">Find Best Resource</a>
+  </nav>
+
+  <!-- CONTENT AREA -->
+  <div id="content" class="max-w-3xl mx-auto mt-6">
+
+    <!-- Default Home Content -->
+    <h1 class="text-4xl font-bold mb-6 text-blue-700">Campus Resources</h1>
+
+    <input 
+      id="searchInput" 
+      type="text" 
+      placeholder="Search resources..." 
+      class="w-full p-3 mb-4 border rounded shadow-sm focus:ring focus:ring-blue-300"
+    />
+
+    <select id="categoryFilter" class="w-full p-3 mb-4 border rounded shadow-sm">
+      <option value="">All Categories</option>
+    </select>
+
+    <select id="buildingFilter" class="w-full p-3 mb-4 border rounded shadow-sm">
+      <option value="">All Buildings</option>
+    </select>
+
+    <div id="resourceList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    <div class="flex gap-4 mb-4">
+  <button id="listViewBtn" class="px-4 py-2 bg-blue-600 text-white rounded">List View</button>
+  <button id="mapViewBtn" class="px-4 py-2 bg-gray-300 text-black rounded">Map View</button>
+  </div>
+
+  <div id="resourceList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  <div id="map" class="w-full h-96 mt-4 hidden"></div>
+
+  </div>
+
+  <!-- MAIN SCRIPT -->
+  <script>
+    let allResources = [];
+
+    async function loadResources() {
+      const res = await fetch("http://127.0.0.1:5000/resources");
+      allResources = await res.json();
+      displayResources(allResources);
+      populateCategories();
+      populateBuildings();
+    }
+
+    function displayResources(data) {
+      const container = document.getElementById("resourceList");
+      container.innerHTML = "";
+
+      data.forEach(item => {
+        container.innerHTML += `
+          <div class="bg-white p-4 rounded shadow hover:shadow-lg transition duration-200 transform hover:-translate-y-1 cursor-pointer">
+            <h2 class="text-xl font-semibold text-blue-600">${item.name}</h2>
+            <p class="text-gray-700 mt-1"><span class="font-medium">Category:</span> ${item.category}</p>
+            <p class="text-gray-700"><span class="font-medium">Building:</span> ${item.building}</p>
+            <p class="text-gray-700">${formatWalk(item.walk_minutes)}</p>
+            <p class="text-gray-700">${availabilityBadge(item)}</p>
+            </div>
+        `;
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const value = e.target.value.toLowerCase();
+      const filtered = allResources.filter(r => r.name.toLowerCase().includes(value));
+      displayResources(filtered);
+    });
+
+    function populateCategories() {
+      const dropdown = document.getElementById("categoryFilter");
+      const categories = [...new Set(allResources.map(r => r.category))];
+      categories.forEach(cat => {
+        dropdown.innerHTML += `<option value="${cat}">${cat}</option>`;
+      });
+    }
+
+    document.getElementById("categoryFilter").addEventListener("change", (e) => {
+      const value = e.target.value;
+      const filtered = value ? allResources.filter(r => r.category === value) : allResources;
+      displayResources(filtered);
+    });
+
+    function populateBuildings() {
+      const dropdown = document.getElementById("buildingFilter");
+      const buildings = [...new Set(allResources.map(r => r.building))];
+      buildings.forEach(b => {
+        dropdown.innerHTML += `<option value="${b}">${b}</option>`;
+      });
+    }
+
+    document.getElementById("buildingFilter").addEventListener("change", (e) => {
+      const value = e.target.value;
+      const filtered = value ? allResources.filter(r => r.building === value) : allResources;
+      displayResources(filtered);
+    });
+
+    loadResources();
+    function formatWalk(minutes) {
+      if (!minutes) return "Walk: N/A";
+      return `Walk: ${minutes} mins`;
+    }
+
+    function availabilityBadge(r) {
+      if (!r.open_time || !r.close_time) return "Hours: N/A";
+
+      const now = new Date();
+      const [oh, om] = r.open_time.split(":").map(Number);
+      const [ch, cm] = r.close_time.split(":").map(Number);
+
+      const open = new Date();
+      open.setHours(oh, om, 0, 0);
+      const close = new Date();
+      close.setHours(ch, cm, 0, 0);
+
+      if (now >= open && now <= close) {
+        return `<span class="text-green-600 font-semibold">Open now</span>`;
+      } else if (now < open) {
+        return `<span class="text-yellow-600 font-semibold">Opens at ${r.open_time}</span>`;
+      } else {
+        return `<span class="text-red-600 font-semibold">Closed</span>`;
+      }
+    }
+
+    document.querySelectorAll("nav a").forEach(link => {
+      link.addEventListener("click", async e => {
+        e.preventDefault();
+        const href = link.getAttribute("href");
+
+        if (href === "index.html") {
+          history.pushState({}, "", href);
+
+          document.getElementById("content").innerHTML = `
+            <h1 class="text-4xl font-bold mb-6 text-blue-700">Campus Resources</h1>
+
+            <div class="flex gap-4 mb-4">
+              <button id="listViewBtn" class="px-4 py-2 bg-blue-600 text-white rounded">List View</button>
+              <button id="mapViewBtn" class="px-4 py-2 bg-gray-300 text-black rounded">Map View</button>
+            </div>
+
+            <input id="searchInput" type="text" placeholder="Search resources..."
+              class="w-full p-3 mb-4 border rounded shadow-sm focus:ring focus:ring-blue-300" />
+
+            <select id="categoryFilter" class="w-full p-3 mb-4 border rounded shadow-sm">
+              <option value="">All Categories</option>
+            </select>
+
+            <select id="buildingFilter" class="w-full p-3 mb-4 border rounded shadow-sm">
+              <option value="">All Buildings</option>
+            </select>
+
+            <div id="resourceList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="map" class="w-full h-96 mt-4 hidden"></div>
+          `;
+
+          loadResources();
+          attachDropdownListeners();
+          attachMapToggleListeners();   
+          return;
+        }
+
+
+
+        /* Load other pages normally */
+        const page = await fetch(href);
+        const html = await page.text();
+
+        const temp = document.createElement("div");
+        temp.innerHTML = html;
+
+        temp.querySelectorAll("nav").forEach(nav => nav.remove());
+
+        const bodyContent = temp.querySelector("body")
+          ? temp.querySelector("body").innerHTML
+          : temp.innerHTML;
+
+        document.getElementById("content").innerHTML = bodyContent;
+
+        temp.querySelectorAll("script").forEach(oldScript => {
+          const newScript = document.createElement("script");
+          if (oldScript.src) newScript.src = oldScript.src;
+          else newScript.textContent = oldScript.textContent;
+          document.getElementById("content").appendChild(newScript);
+        });
+
+        history.pushState({}, "", href);
+      });
+    });
+    const listViewBtn = document.getElementById("listViewBtn");
+    const mapViewBtn = document.getElementById("mapViewBtn");
+    const listDiv = document.getElementById("resourceList");
+    const mapDiv = document.getElementById("map");
+
+    listViewBtn.onclick = () => {
+      listDiv.classList.remove("hidden");
+      mapDiv.classList.add("hidden");
+    };
+
+    mapViewBtn.onclick = () => {
+      listDiv.classList.add("hidden");
+      mapDiv.classList.remove("hidden");
+      initMap(); // will define this next
+    };
+function attachDropdownListeners() {
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    const value = e.target.value.toLowerCase();
+    const filtered = allResources.filter(r => r.name.toLowerCase().includes(value));
+    displayResources(filtered);
+  });
+
+  document.getElementById("categoryFilter").addEventListener("change", (e) => {
+    const value = e.target.value;
+    const filtered = value ? allResources.filter(r => r.category === value) : allResources;
+    displayResources(filtered);
+  });
+
+  document.getElementById("buildingFilter").addEventListener("change", (e) => {
+    const value = e.target.value;
+    const filtered = value ? allResources.filter(r => r.building === value) : allResources;
+    displayResources(filtered);
+  });
+}
+
+let map;
+
+    function initMap() {
+      if (!map) {
+        map = new google.maps.Map(document.getElementById("map"), {
+          center: { lat: 32.775, lng: -117.071 }, // SDSU-ish
+          zoom: 15,
+        });
+      }
+
+      // Clear old markers: simplest is to recreate map or track markers in an array
+      allResources.forEach(r => {
+        if (!r.lat || !r.lng) return;
+
+        const marker = new google.maps.Marker({
+          position: { lat: r.lat, lng: r.lng },
+          map,
+          title: r.name,
+        });
+
+        const info = new google.maps.InfoWindow({
+          content: `
+            <div>
+              <h2 class="font-bold">${r.name}</h2>
+              <p>${r.category}</p>
+              <p>${r.building}</p>
+              <p>${formatWalk(r.walk_minutes)}</p>
+              <p>${availabilityBadge(r)}</p>
+            </div>
+          `
+        });
+
+        marker.addListener("click", () => info.open(map, marker));
+      });
+    }
+    function formatWalk(minutes) {
+      if (!minutes) return "Walk time: N/A";
+      return `Walk: ${minutes} mins`;
+    }
+    function attachMapToggleListeners() {
+  const listBtn = document.getElementById("listViewBtn");
+  const mapBtn = document.getElementById("mapViewBtn");
+  const listDiv = document.getElementById("resourceList");
+  const mapDiv = document.getElementById("map");
+
+  listBtn.onclick = () => {
+    listDiv.classList.remove("hidden");
+    mapDiv.classList.add("hidden");
+  };
+
+  mapBtn.onclick = () => {
+    listDiv.classList.add("hidden");
+    mapDiv.classList.remove("hidden");
+    initMap();  // ⭐ ensures map loads when switching
+  };
+}
+
+  </script>
+
+</body>
+</html>
