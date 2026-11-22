@@ -1,0 +1,29 @@
+<h1 class="text-4xl font-bold mb-6 text-blue-700">My Schedule</h1>
+
+<div id="scheduleList" class="space-y-4"></div>
+
+<script>
+    async function loadSchedule() {
+        const res = await fetch("http://127.0.0.1:5000/schedule/1");
+        const data = await res.json();
+        displaySchedule(data);
+    }
+
+    function displaySchedule(data) {
+        const container = document.getElementById("scheduleList");
+        container.innerHTML = "";
+
+        data.forEach(item => {
+            container.innerHTML += `
+                <div class="bg-white p-4 rounded shadow">
+                    <h2 class="text-xl font-semibold text-blue-600">${item.course_code}</h2>
+                    <p class="text-gray-700">Day: ${item.day_of_week}</p>
+                    <p class="text-gray-700">Time: ${item.start_time} – ${item.end_time}</p>
+                    <p class="text-gray-700">Building: ${item.building}</p>
+                </div>
+            `;
+        });
+    }
+
+    loadSchedule();
+</script>

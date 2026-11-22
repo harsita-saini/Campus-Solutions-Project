@@ -1,0 +1,46 @@
+<h1 class="text-4xl font-bold mb-6 text-blue-700">My Preferences</h1>
+
+<form id="preferencesForm" class="space-y-4">
+    <div>
+        <label class="block font-medium">Noise Level</label>
+        <select id="noisePref" class="w-full p-3 border rounded">
+            <option value="Quiet">Quiet</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Lively">Lively</option>
+        </select>
+    </div>
+
+    <div>
+        <label class="block font-medium">Amenities</label>
+        <input id="amenities" type="text" placeholder="Wi‑Fi, Outlets, Snacks…" class="w-full p-3 border rounded" />
+    </div>
+
+    <div>
+        <label class="block font-medium">Accessibility Needs</label>
+        <input id="accessibility" type="text" placeholder="Elevator, Wheelchair Access…" class="w-full p-3 border rounded" />
+    </div>
+
+    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        Save Preferences
+    </button>
+</form>
+
+<script>
+    document.getElementById("preferencesForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const prefs = {
+            noise_pref: document.getElementById("noisePref").value,
+            amenities: document.getElementById("amenities").value,
+            accessibility: document.getElementById("accessibility").value
+        };
+
+        await fetch("http://127.0.0.1:5000/preferences/1", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(prefs)
+        });
+
+        alert("Preferences saved!");
+    });
+</script>

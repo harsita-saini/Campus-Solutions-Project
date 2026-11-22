@@ -1,0 +1,49 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Suggest a Resource</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-6">
+
+    <form class="bg-white p-6 rounded shadow w-full max-w-lg mx-auto"
+          onsubmit="submitResource(event)">
+        <h2 class="text-2xl font-bold mb-4">Suggest a Resource</h2>
+
+        <input id="name" class="border p-2 w-full mb-3" placeholder="Resource Name" required>
+        <input id="category" class="border p-2 w-full mb-3" placeholder="Category ID" required>
+        <input id="building" class="border p-2 w-full mb-3" placeholder="Building ID" required>
+        <input id="room" class="border p-2 w-full mb-3" placeholder="Room Number">
+        <textarea id="desc" class="border p-2 w-full mb-3" placeholder="Description"></textarea>
+
+        <button class="bg-blue-600 text-white px-4 py-2 rounded">Submit</button>
+    </form>
+
+    <script>
+        async function submitResource(e) {
+            e.preventDefault();
+
+            const payload = {
+                resource_name: document.getElementById("name").value,
+                category_id: document.getElementById("category").value,
+                building_id: document.getElementById("building").value,
+                room_number: document.getElementById("room").value,
+                description: document.getElementById("desc").value
+            };
+
+            await fetch("http://localhost:5000/submit_resource", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)
+            });
+
+            alert("Thanks! Your suggestion was submitted.");
+        }
+    </script>
+
+</body>
+</html>
