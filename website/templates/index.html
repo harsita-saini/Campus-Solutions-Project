@@ -2,8 +2,8 @@
 
 {% block hero %}
   <section class="hero"><div class="wrap hero-grid"><div class="hero-copy">
-    <h1>All the campus resources students may need.</h1>
-    <p class="hero-sub">Browse campus services, study spaces, support programs, online resources, and more. Filters are optional.</p>
+    <h1>Find the campus resources that fit your day.</h1>
+    <p class="hero-sub">Explore campus services, study spaces, and support programs in one place.</p>
   </div><div class="hero-art" aria-hidden="true"><div class="week">
     <div class="day"><span class="day-name">Mon</span><span class="slot" style="--t:14;--h:34"></span><span class="slot" style="--t:58;--h:26"></span></div>
     <div class="day"><span class="day-name">Tue</span><span class="slot" style="--t:6;--h:22"></span><span class="slot is-you" style="--t:40;--h:24"></span></div>
@@ -17,13 +17,13 @@
 
 {% block content %}
     <section class="wrap search-wrap"><div class="search-card">
-      <h2>Browse campus resources</h2><p class="card-note">All resources are shown by default. Filters are optional.</p>
+      <h2>Find a campus resource</h2><p class="card-note">Narrow your search by category, day, or time.</p>
       <form class="search-form" method="get" action="{{ url_for('index') }}" role="search">
         <label class="field field-search"><span>Search</span><input type="search" name="q" value="{{ selected_query }}" placeholder="Try “tutoring”, “quiet”, “food” or a building name" autocomplete="off"></label>
-        <label class="field field-category"><span>Category (optional)</span><select name="category_id"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.category_id }}" {% if selected_category|string == category.category_id|string %}selected{% endif %}>{{ category.category_name }}</option>{% endfor %}<option value="uncategorized" {% if selected_category == 'uncategorized' %}selected{% endif %}>Uncategorized</option></select></label>
-        <label class="field"><span>Day (optional)</span><select name="day_of_week"><option value="">Any day</option>{% for day in days %}<option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>{% endfor %}</select></label>
-        <label class="field"><span>Start time (optional)</span><input type="time" name="start_time" value="{{ selected_start }}"></label>
-        <label class="field"><span>End time (optional)</span><input type="time" name="end_time" value="{{ selected_end }}"></label>
+        <label class="field field-category"><span>Category</span><select name="category_id"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.category_id }}" {% if selected_category|string == category.category_id|string %}selected{% endif %}>{{ category.category_name }}</option>{% endfor %}<option value="uncategorized" {% if selected_category == 'uncategorized' %}selected{% endif %}>Uncategorized</option></select></label>
+        <label class="field"><span>Day</span><select name="day_of_week"><option value="">Any day</option>{% for day in days %}<option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Start time</span><input type="time" name="start_time" value="{{ selected_start }}"></label>
+        <label class="field"><span>End time</span><input type="time" name="end_time" value="{{ selected_end }}"></label>
         <button type="submit">Apply filters</button>
         <div class="form-extras">
           <label class="check-field"><input type="checkbox" name="open_now" value="1" {% if selected_open_now %}checked{% endif %}><span>Open right now</span></label>
