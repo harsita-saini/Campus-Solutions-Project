@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Review | Campus Solutions</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a><span class="topbar-note">Resource review dashboard</span></div>
+    <nav class="wrap" aria-label="Main navigation"><a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a><a href="/admin.html">Admin Review</a></nav>
+  </header>
+  <main class="wrap subpage">
+    <div class="page-kicker">ADMIN TOOLS</div>
+    <h1 class="page-title">Review suggestions</h1>
+    <p class="page-intro">Approve student-submitted resources before they appear in the main resource database.</p>
+    <section id="pendingList" class="results-grid"><p class="message">Loading submissions...</p></section>
+  </main>
+  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+<script>
+async function loadPending() {
+  const container = document.getElementById("pendingList");
+  const response = await fetch("/api/pending_resources");
+  const rows = await response.json();
+  if (!rows.length) { container.innerHTML = '<p class="message">There are no pending suggestions.</p>'; return; }
+  container.innerHTML = rows.map(item => `
+    <article class="resource-card" id="pending-${item.pending_id}">
+      <div class="resource-top"><h3>${item.resource_name}</h3><span class="chip">${item.category}</span></div>
+      <p class="resource-about">${item.description || "No description provided."}</p>
+      <div class="facts"><span>${item.building}${item.room_number ? ", " + item.room_number : ""}</span><span>Submitted ${item.submitted_at}</span></div>
+      <div class="form-actions"><button class="primary-button" onclick="review(${item.pending_id}, 'approve')">Approve</button><button class="secondary-button" onclick="review(${item.pending_id}, 'reject')">Reject</button></div>
+    </article>`).join("");
+}
+async function review(id, action) {
+  const response = await fetch(`/api/pending_resources/${id}/${action}`, {method:"POST"});
+  if (response.ok) loadPending();
+  else alert("The review action could not be completed.");
+}
+loadPending();
+</script>
+</body>
+</html>

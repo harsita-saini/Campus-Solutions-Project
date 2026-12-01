@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preferences | Campus Solutions</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a><span class="topbar-note">SDSU Campus Resource Finder</span></div>
+    <nav class="wrap" aria-label="Main navigation"><a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a></nav>
+  </header>
+  <main class="wrap subpage">
+    <div class="page-kicker">PERSONALIZATION</div>
+    <h1 class="page-title">Your preferences</h1>
+    <p class="page-intro">Save what matters to you so resource recommendations can become more useful.</p>
+    <section class="panel form-panel">
+      <form id="preferencesForm">
+        <label class="field"><span>Preferred noise level</span><select id="noisePref"><option value="Quiet">Quiet</option><option value="Moderate">Moderate</option><option value="Collaborative">Collaborative</option></select></label>
+        <label class="field"><span>Amenities</span><input id="amenities" type="text" placeholder="Wi-Fi, outlets, whiteboard"></label>
+        <label class="field"><span>Accessibility needs</span><input id="accessibility" type="text" placeholder="Elevator, wheelchair access"></label>
+        <button class="primary-button" type="submit">Save preferences</button>
+        <p id="status" class="message" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+<script>
+async function loadPreferences() {
+  const res = await fetch("/preferences/1"); if (!res.ok) return;
+  const data = await res.json();
+  if (data.noise_pref) document.getElementById("noisePref").value = data.noise_pref;
+  document.getElementById("amenities").value = data.amenities || "";
+  document.getElementById("accessibility").value = data.accessibility || "";
+}
+document.getElementById("preferencesForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("status");
+  const payload = {noise_pref: document.getElementById("noisePref").value, amenities: document.getElementById("amenities").value, accessibility: document.getElementById("accessibility").value};
+  const res = await fetch("/preferences/1", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+  status.textContent = res.ok ? "Preferences saved successfully." : "Could not save preferences.";
+  status.className = res.ok ? "message success-message" : "message error-message";
+});
+loadPreferences();
+</script>
+</body>
+</html>

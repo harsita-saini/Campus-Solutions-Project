@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Solutions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Source+Serif+4:opsz,wght@8..60,600..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-row">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</span>
+      <span class="topbar-note">SDSU Campus Resource Finder</span>
+    </div>
+    <nav class="wrap" aria-label="Main navigation">
+      <a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a>
+    </nav>
+  </header>
+  <section class="hero"><div class="wrap hero-grid"><div class="hero-copy">
+    <h1>All the campus resources students may need.</h1>
+    <p class="hero-sub">Browse campus services, study spaces, support programs, online resources, and more. Filters are optional.</p>
+  </div><div class="hero-art" aria-hidden="true"><div class="week">
+    <div class="day"><span class="day-name">Mon</span><span class="slot" style="--t:14;--h:34"></span><span class="slot" style="--t:58;--h:26"></span></div>
+    <div class="day"><span class="day-name">Tue</span><span class="slot" style="--t:6;--h:22"></span><span class="slot is-you" style="--t:40;--h:24"></span></div>
+    <div class="day"><span class="day-name">Wed</span><span class="slot" style="--t:22;--h:44"></span></div>
+    <div class="day"><span class="day-name">Thu</span><span class="slot" style="--t:10;--h:30"></span><span class="slot" style="--t:52;--h:32"></span></div>
+    <div class="day"><span class="day-name">Fri</span><span class="slot" style="--t:30;--h:28"></span></div>
+  </div></div></div></section>
+  <main>
+    <section class="wrap search-wrap"><div class="search-card">
+      <h2>Browse campus resources</h2><p class="card-note">All resources are shown by default. Filters are optional.</p>
+      <form class="search-form" method="post" action="{{ url_for('index') }}">
+        <label class="field field-category"><span>Category (optional)</span><select name="category_id"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.category_id }}" {% if selected_category|string == category.category_id|string %}selected{% endif %}>{{ category.category_name }}</option>{% endfor %}<option value="uncategorized" {% if selected_category == 'uncategorized' %}selected{% endif %}>Uncategorized</option></select></label>
+        <label class="field"><span>Day (optional)</span><select name="day_of_week"><option value="">Any day</option>{% for day in ['Monday','Tuesday','Wednesday','Thursday','Friday'] %}<option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Start time (optional)</span><input type="time" name="start_time" value="{{ selected_start }}"></label>
+        <label class="field"><span>End time (optional)</span><input type="time" name="end_time" value="{{ selected_end }}"></label>
+        <button type="submit">Apply filters</button>
+      </form>
+      {% if error_message %}<p class="message error-message" role="alert">{{ error_message }}</p>{% endif %}
+    </div></section>
+    <section class="wrap results" aria-live="polite">
+      {% if results %}<div class="results-head"><h2>{{ results|length }} {{ 'resource' if results|length == 1 else 'resources' }}</h2><p class="results-note">Resources may be uncategorized, online, campus-wide, or listed without hours.</p></div>
+      <ul class="results-list">{% for resource in results %}<li class="resource">
+        <div class="resource-top"><h3>{{ resource.resource_name }}</h3><span class="chip">{{ resource.category_name }}</span></div>
+        {% if resource.description %}<p class="resource-about">{{ resource.description }}</p>{% endif %}
+        <dl class="facts"><div><dt>Location</dt><dd>{{ resource.building_name }}{% if resource.room_number %}, {{ resource.room_number }}{% endif %}</dd></div><div><dt>Appointment</dt><dd>{% if resource.appointment_required %}<span class="tag tag-required">Required</span>{% else %}<span class="tag">Not required</span>{% endif %}</dd></div></dl>
+        <div class="hours">{% if resource.always_available %}<p class="hours-caption">Always available or schedule not required</p>{% elif resource.has_schedule %}<p class="hours-caption">Listed hours: {{ resource.start_time.strftime('%-I:%M %p') }} to {{ resource.end_time.strftime('%-I:%M %p') }}</p>{% else %}<p class="hours-caption">Hours not listed</p>{% endif %}</div>
+        {% if resource.official_url %}<p><a href="{{ resource.official_url }}" target="_blank" rel="noopener">Visit official website</a></p>{% endif %}
+      </li>{% endfor %}</ul>
+      {% else %}<p class="message">No resources matched those filters. Try removing a filter.</p>{% endif %}
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+</body>
+</html>

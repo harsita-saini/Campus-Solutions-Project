@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suggest a Resource | Campus Solutions</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a><span class="topbar-note">SDSU Campus Resource Finder</span></div>
+    <nav class="wrap" aria-label="Main navigation"><a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a></nav>
+  </header>
+  <main class="wrap subpage">
+    <div class="page-kicker">COMMUNITY INPUT</div>
+    <h1 class="page-title">Suggest a resource</h1>
+    <p class="page-intro">Know about a campus resource we should include? Submit it even if it does not fit an existing category or building.</p>
+    <section class="panel form-panel">
+      <form id="submitForm" class="form-grid">
+        <label class="field full"><span>Resource name</span><input id="resource_name" required placeholder="Example: ARC (Aztec Recreation Center)"></label>
+        <label class="field"><span>Building or location (optional)</span><select id="building_id"><option value="">Not specified / online / campus-wide</option><option value="1">Love Library</option><option value="2">Student Services West</option><option value="3">Calpulli Center</option></select></label>
+        <label class="field"><span>Room number (optional)</span><input id="room_number" placeholder="Optional"></label>
+        <label class="field full"><span>Official website (optional)</span><input id="official_url" type="url" placeholder="https://example.sdsu.edu"></label>
+        <label class="field full"><span>Description</span><textarea id="description" rows="5" placeholder="What does this resource provide, and who might use it?"></textarea></label>
+        <label class="check-field full"><input id="always_available" type="checkbox"><span>This resource does not need fixed hours, or its hours are not applicable.</span></label>
+        <div class="form-actions"><button class="primary-button" type="submit">Submit suggestion</button><p id="status" class="message" role="status"></p></div>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+<script>
+document.getElementById("submitForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("status");
+  const payload = {
+    resource_name: document.getElementById("resource_name").value.trim(),
+    category_id: null,
+    building_id: document.getElementById("building_id").value || null,
+    room_number: document.getElementById("room_number").value.trim() || null,
+    description: document.getElementById("description").value.trim() || null,
+    official_url: document.getElementById("official_url").value.trim() || null,
+    always_available: document.getElementById("always_available").checked
+  };
+  const response = await fetch("/submit_resource", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+  status.textContent = response.ok ? "Suggestion submitted for review." : "Could not submit suggestion.";
+  status.className = response.ok ? "message success-message" : "message error-message";
+});
+</script>
+</body>
+</html>
