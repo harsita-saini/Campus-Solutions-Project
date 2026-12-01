@@ -1,46 +1,131 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Best Match | Campus Solutions</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  <header class="topbar">
-    <div class="wrap topbar-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a><span class="topbar-note">SDSU Campus Resource Finder</span></div>
-    <nav class="wrap" aria-label="Main navigation"><a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a></nav>
-  </header>
-  <main class="wrap subpage">
+{% extends "base.html" %}
+
+{% block title %}Best Match | Campus Solutions{% endblock %}
+{% block description %}Rank SDSU study spaces and services by your free time, walking distance from class and noise preference.{% endblock %}
+
+{% block content %}
     <div class="page-kicker">SMART SEARCH</div>
     <h1 class="page-title">Find your best resource</h1>
-    <p class="page-intro">Tell us what you need and we will rank matching resources from the database.</p>
+    <p class="page-intro">Tell us when you are free. We rank resources that are open for your whole window by noise level, walking time from your previous class and your saved preferences.</p>
     <section class="panel form-panel">
-      <form id="searchForm" class="form-grid">
-        <label class="field"><span>Day</span><select id="day_of_week"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></label>
-        <label class="field"><span>Resource category</span><select id="category"><option value="">Any category</option><option>Study Spaces</option><option>Academic Support</option><option>Student Services</option></select></label>
+      <form id="searchForm" class="form-grid" novalidate>
+        <label class="field"><span>Day</span><select id="day_of_week"><option value="">Any day</option>{% for day in days %}<option>{{ day }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Resource category</span><select id="category"><option value="">Any category</option>{% for category in categories %}<option>{{ category.category_name }}</option>{% endfor %}<option>Uncategorized</option></select></label>
         <label class="field"><span>Start time</span><input type="time" id="start_time" value="09:00" required></label>
         <label class="field"><span>End time</span><input type="time" id="end_time" value="10:00" required></label>
-        <label class="field"><span>Maximum walking time</span><input type="number" id="max_walk" placeholder="Optional"></label>
-        <label class="field"><span>Noise preference</span><select id="noise_pref"><option value="">Any noise level</option><option>Quiet</option><option>Moderate</option><option>Collaborative</option></select></label>
-        <div class="form-actions"><button class="primary-button" type="submit">Find matches</button></div>
+        <label class="field"><span>Walking from</span><select id="from_building_id"><option value="">My previous class (automatic)</option>{% for building in buildings %}<option value="{{ building.building_id }}">{{ building.building_name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Maximum walking time (minutes)</span><input type="number" id="max_walk" min="1" max="60" placeholder="Optional"></label>
+        <label class="field"><span>Noise preference</span><select id="noise_pref"><option value="">Any noise level</option>{% for level in noise_levels %}<option>{{ level }}</option>{% endfor %}</select></label>
+        <label class="check-field field-align"><input type="checkbox" id="use_preferences" checked><span>Use my saved preferences (<a href="/preferences.html">edit</a>)</span></label>
+        <div class="form-actions">
+          <button class="primary-button" type="submit">Find matches</button>
+          <button class="secondary-button" type="button" id="nowButton">I'm free now</button>
+          <p id="formStatus" class="message error-message" role="alert" hidden></p>
+        </div>
       </form>
     </section>
-    <section id="results" class="results-grid"></section>
-  </main>
-  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+    <p id="searchContext" class="context-line" hidden></p>
+    <section id="results" class="results-grid" aria-live="polite"></section>
+{% endblock %}
+
+{% block scripts %}
 <script>
-document.getElementById("searchForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const results = document.getElementById("results");
+const form = document.getElementById("searchForm");
+const results = document.getElementById("results");
+const contextLine = document.getElementById("searchContext");
+const formStatus = document.getElementById("formStatus");
+const field = (id) => document.getElementById(id);
+
+function setNowWindow() {
+  const today = campusToday();
+  const daySelect = field("day_of_week");
+  if ([...daySelect.options].some(o => o.value === today)) daySelect.value = today;
+  let start = Math.ceil(campusNowMinutes() / 15) * 15;
+  if (start > 22 * 60) start = 9 * 60;
+  field("start_time").value = fromMinutes(start);
+  field("end_time").value = fromMinutes(Math.min(start + 60, 23 * 60 + 59));
+}
+
+function renderResults(payload) {
+  const items = payload.results;
+  const ctx = payload.context || {};
+  const bits = [];
+  if (ctx.walk_from) bits.push(`Walking times are estimated from <strong>${escapeHtml(ctx.walk_from)}</strong>.`);
+  if (ctx.next_class) bits.push(`Your next class is <strong>${escapeHtml(ctx.next_class)}</strong>.`);
+  if (ctx.noise_pref) bits.push(`Ranking for a <strong>${escapeHtml(ctx.noise_pref.toLowerCase())}</strong> space.`);
+  contextLine.innerHTML = bits.join(" ");
+  contextLine.hidden = bits.length === 0;
+
+  if (!items.length) {
+    results.innerHTML = '<p class="message">No resources are open for that whole window. Try a shorter window, another day, or remove a filter.</p>';
+    return;
+  }
+  results.innerHTML = `<p class="results-count">${items.length} ${items.length === 1 ? "match" : "matches"}, best first</p>` +
+    items.map((item, index) => {
+      const where = item.building + (item.room_number ? `, ${item.room_number}` : "");
+      const facts = [
+        item.noise_level ? `Noise: ${item.noise_level}` : null,
+        item.walk_minutes !== null && item.walk_minutes !== undefined ? (item.walk_minutes === 0 ? "Same building" : `Walk: about ${item.walk_minutes} min`) : null,
+        item.seating_capacity ? `Seats: ${item.seating_capacity}` : null,
+      ].filter(Boolean);
+      return `<article class="resource-card${index === 0 ? " is-top" : ""}">
+        <div class="resource-top"><h3>${index === 0 ? '<span class="top-pick">Top pick</span>' : ""}${escapeHtml(item.name)}</h3><span class="chip">${escapeHtml(item.category)}</span></div>
+        <p class="resource-about">${escapeHtml(where)}</p>
+        ${facts.length ? `<div class="facts">${facts.map(f => `<span>${escapeHtml(f)}</span>`).join("")}</div>` : ""}
+        <div class="score-row"><strong class="score">Match score: ${Number(item.score)}</strong><span class="meter" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, Number(item.score)))}%"></span></span></div>
+        ${item.reasons && item.reasons.length ? `<ul class="reasons">${item.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>` : ""}
+      </article>`;
+    }).join("");
+}
+
+async function runSearch() {
+  showMessage(formStatus, "");
+  const start = field("start_time").value;
+  const end = field("end_time").value;
+  if (!start || !end) { showMessage(formStatus, "Please enter a start time and an end time.", "error"); return; }
+  if (toMinutes(end) <= toMinutes(start)) { showMessage(formStatus, "End time must be later than start time.", "error"); return; }
+
   results.innerHTML = '<p class="message">Searching...</p>';
-  const payload = {day_of_week:document.getElementById("day_of_week").value, category:document.getElementById("category").value, start_time:document.getElementById("start_time").value, end_time:document.getElementById("end_time").value, max_walk:document.getElementById("max_walk").value, noise_pref:document.getElementById("noise_pref").value};
-  const response = await fetch("/search_resources", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const data = await response.json();
-  if (!response.ok) { results.innerHTML = `<p class="message error-message">${data.error || "Search failed."}</p>`; return; }
-  if (!data.length) { results.innerHTML = '<p class="message">No matching resources were found.</p>'; return; }
-  results.innerHTML = data.map(item => `<article class="resource-card"><div class="resource-top"><h3>${item.name}</h3><span class="chip">${item.category}</span></div><p class="resource-about">${item.building}</p><div class="facts"><span>Noise: ${item.noise_level || "Not listed"}</span><span>Walk: ${item.walk_minutes ?? "N/A"} min</span></div><strong class="score">Match score: ${item.score}</strong></article>`).join("");
-});
+  const payload = {
+    day_of_week: field("day_of_week").value,
+    category: field("category").value,
+    start_time: start,
+    end_time: end,
+    max_walk: field("max_walk").value,
+    noise_pref: field("noise_pref").value,
+    from_building_id: field("from_building_id").value,
+    use_preferences: field("use_preferences").checked,
+  };
+  const result = await fetchJson("/search_resources?detail=1", { method: "POST", body: payload });
+  if (!result.ok) {
+    results.innerHTML = `<p class="message error-message">${escapeHtml(errorText(result, "Search failed. Please try again."))}</p>`;
+    contextLine.hidden = true;
+    return;
+  }
+  renderResults(result.data);
+
+  const params = new URLSearchParams();
+  if (payload.day_of_week) params.set("day", payload.day_of_week);
+  params.set("start", start);
+  params.set("end", end);
+  if (payload.from_building_id) params.set("from", payload.from_building_id);
+  history.replaceState(null, "", `?${params}`);
+}
+
+form.addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
+field("nowButton").addEventListener("click", () => { setNowWindow(); runSearch(); });
+
+// Prefill from the URL (used by "Find a study spot" links on My Schedule).
+const params = new URLSearchParams(location.search);
+if (params.get("start") && params.get("end")) {
+  if (params.get("day")) field("day_of_week").value = params.get("day");
+  field("start_time").value = params.get("start");
+  field("end_time").value = params.get("end");
+  if (params.get("from")) field("from_building_id").value = params.get("from");
+  if (params.get("category")) field("category").value = params.get("category");
+  runSearch();
+} else {
+  setNowWindow();
+}
 </script>
-</body>
-</html>
+{% endblock %}

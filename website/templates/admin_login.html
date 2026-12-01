@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Team Sign In | Campus Solutions{% endblock %}
+{% block topbar_note %}Resource review dashboard{% endblock %}
+
+{% block content %}
+    <div class="page-kicker">ADMIN TOOLS</div>
+    <h1 class="page-title">Team sign in</h1>
+    <p class="page-intro">Only the project team can review suggested resources.</p>
+    <section class="panel form-panel narrow-panel">
+      {% if admin_enabled %}
+      <form method="post" action="{{ url_for('admin_login') }}" class="stack-form">
+        <label class="field"><span>Admin password</span><input type="password" name="password" required autocomplete="current-password" autofocus></label>
+        <div class="form-actions"><button class="primary-button" type="submit">Sign in</button></div>
+      </form>
+      {% endif %}
+      {% if error_message %}<p class="message error-message" role="alert">{{ error_message }}</p>{% endif %}
+    </section>
+{% endblock %}

@@ -1,50 +1,54 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Suggest a Resource | Campus Solutions</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  <header class="topbar">
-    <div class="wrap topbar-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a><span class="topbar-note">SDSU Campus Resource Finder</span></div>
-    <nav class="wrap" aria-label="Main navigation"><a href="/">Find Resources</a><a href="/search.html">Best Match</a><a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a><a href="/submit_resource.html">Suggest a Resource</a></nav>
-  </header>
-  <main class="wrap subpage">
+{% extends "base.html" %}
+
+{% block title %}Suggest a Resource | Campus Solutions{% endblock %}
+{% block description %}Know about an SDSU resource that is missing? Suggest it for review.{% endblock %}
+
+{% block content %}
     <div class="page-kicker">COMMUNITY INPUT</div>
     <h1 class="page-title">Suggest a resource</h1>
-    <p class="page-intro">Know about a campus resource we should include? Submit it even if it does not fit an existing category or building.</p>
+    <p class="page-intro">Know about a campus resource we should include? Submit it even if it does not fit an existing category or building. The team reviews every suggestion before it appears on the site.</p>
     <section class="panel form-panel">
       <form id="submitForm" class="form-grid">
-        <label class="field full"><span>Resource name</span><input id="resource_name" required placeholder="Example: ARC (Aztec Recreation Center)"></label>
-        <label class="field"><span>Building or location (optional)</span><select id="building_id"><option value="">Not specified / online / campus-wide</option><option value="1">Love Library</option><option value="2">Student Services West</option><option value="3">Calpulli Center</option></select></label>
-        <label class="field"><span>Room number (optional)</span><input id="room_number" placeholder="Optional"></label>
-        <label class="field full"><span>Official website (optional)</span><input id="official_url" type="url" placeholder="https://example.sdsu.edu"></label>
-        <label class="field full"><span>Description</span><textarea id="description" rows="5" placeholder="What does this resource provide, and who might use it?"></textarea></label>
+        <label class="field full"><span>Resource name</span><input id="resource_name" required maxlength="150" placeholder="Example: ARC (Aztec Recreation Center)"></label>
+        <label class="field"><span>Category (optional)</span><select id="category_id"><option value="">Not sure / other</option>{% for category in categories %}<option value="{{ category.category_id }}">{{ category.category_name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Building or location (optional)</span><select id="building_id"><option value="">Not specified / online / campus-wide</option>{% for building in buildings %}<option value="{{ building.building_id }}">{{ building.building_name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Room number (optional)</span><input id="room_number" maxlength="30" placeholder="Optional"></label>
+        <label class="field"><span>Official website (optional)</span><input id="official_url" type="url" maxlength="500" placeholder="https://example.sdsu.edu"></label>
+        <label class="field full"><span>Description</span><textarea id="description" rows="5" maxlength="1000" placeholder="What does this resource provide, and who might use it?"></textarea></label>
+        <label class="honeypot" aria-hidden="true">Leave this empty<input id="website" tabindex="-1" autocomplete="off"></label>
         <label class="check-field full"><input id="always_available" type="checkbox"><span>This resource does not need fixed hours, or its hours are not applicable.</span></label>
-        <div class="form-actions"><button class="primary-button" type="submit">Submit suggestion</button><p id="status" class="message" role="status"></p></div>
+        <div class="form-actions"><button class="primary-button" type="submit">Submit suggestion</button><p id="status" class="message" role="status" hidden></p></div>
       </form>
     </section>
-  </main>
-  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+{% endblock %}
+
+{% block scripts %}
 <script>
 document.getElementById("submitForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = document.getElementById("status");
+  const form = event.target;
+  if (!form.reportValidity()) return;
+  const button = event.submitter;
+  if (button) button.disabled = true;
   const payload = {
     resource_name: document.getElementById("resource_name").value.trim(),
-    category_id: null,
+    category_id: document.getElementById("category_id").value || null,
     building_id: document.getElementById("building_id").value || null,
     room_number: document.getElementById("room_number").value.trim() || null,
     description: document.getElementById("description").value.trim() || null,
     official_url: document.getElementById("official_url").value.trim() || null,
-    always_available: document.getElementById("always_available").checked
+    always_available: document.getElementById("always_available").checked,
+    website: document.getElementById("website").value
   };
-  const response = await fetch("/submit_resource", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
-  status.textContent = response.ok ? "Suggestion submitted for review." : "Could not submit suggestion.";
-  status.className = response.ok ? "message success-message" : "message error-message";
+  const result = await fetchJson("/submit_resource", {method: "POST", body: payload});
+  if (button) button.disabled = false;
+  if (result.ok) {
+    showMessage(status, "Suggestion submitted for review. Thank you!", "success");
+    form.reset();
+  } else {
+    showMessage(status, errorText(result, "Could not submit suggestion."), "error");
+  }
 });
 </script>
-</body>
-</html>
+{% endblock %}

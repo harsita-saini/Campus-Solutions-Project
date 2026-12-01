@@ -1,49 +1,135 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Schedule | Campus Solutions</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  <header class="topbar">
-    <div class="wrap topbar-row">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Campus Solutions</a>
-      <span class="topbar-note">SDSU Campus Resource Finder</span>
-    </div>
-    <nav class="wrap" aria-label="Main navigation">
-      <a href="/">Find Resources</a><a href="/search.html">Best Match</a>
-      <a href="/schedule.html">My Schedule</a><a href="/preferences.html">Preferences</a>
-      <a href="/submit_resource.html">Suggest a Resource</a>
-    </nav>
-  </header>
-  <main class="wrap subpage">
+{% extends "base.html" %}
+
+{% block title %}My Schedule | Campus Solutions{% endblock %}
+{% block description %}Save your classes and find a study spot for every gap between them.{% endblock %}
+
+{% block content %}
     <div class="page-kicker">STUDENT TOOLS</div>
     <h1 class="page-title">My schedule</h1>
-    <p class="page-intro">Your saved classes can help you plan where to study between commitments.</p>
-    <section class="panel">
-      <div class="panel-heading"><div><h2>Weekly schedule</h2><p class="card-note">Showing the schedule for the current demo student.</p></div></div>
-      <div id="scheduleList" class="schedule-list"><p class="message">Loading your schedule...</p></div>
-    </section>
-  </main>
-  <footer class="site-footer"><div class="wrap">CS 514 Database Project</div></footer>
+    <p class="page-intro">Your saved classes can help you plan where to study between commitments. Every gap of 30 minutes or more gets a one-click search for nearby open spots.</p>
+
+    <div class="schedule-layout">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Weekly schedule</h2><p class="card-note">Showing the schedule for the current demo student.</p></div></div>
+        <div id="scheduleList" class="schedule-list"><p class="message">Loading your schedule...</p></div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel">
+          <div class="panel-heading"><h2>Free time</h2><p class="card-note">Gaps between your classes.</p></div>
+          <div id="gapList" class="gap-list"><p class="message">Add at least two classes on the same day to see your gaps.</p></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading"><h2>Add a class</h2></div>
+          <form id="classForm" class="form-grid compact-grid">
+            <label class="field full"><span>Course code</span><input id="course_code" maxlength="20" required placeholder="Example: CS 514"></label>
+            <label class="field full"><span>Day</span><select id="class_day" required>{% for day in days %}<option>{{ day }}</option>{% endfor %}</select></label>
+            <label class="field"><span>Start</span><input type="time" id="class_start" required value="09:00"></label>
+            <label class="field"><span>End</span><input type="time" id="class_end" required value="10:15"></label>
+            <label class="field full"><span>Building</span><select id="class_building" required>{% for building in buildings %}<option value="{{ building.building_id }}">{{ building.building_name }}</option>{% endfor %}</select></label>
+            <div class="form-actions"><button class="primary-button" type="submit">Add class</button><p id="classStatus" class="message" role="status" hidden></p></div>
+          </form>
+        </section>
+      </aside>
+    </div>
+{% endblock %}
+
+{% block scripts %}
 <script>
+const STUDENT_ID = 1;
+const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MIN_GAP = 30;
+
+function renderSchedule(items) {
+  const container = document.getElementById("scheduleList");
+  if (!items.length) {
+    container.innerHTML = '<p class="message">No schedule has been added for this student yet. Add your first class on this page.</p>';
+    return;
+  }
+  const byDay = {};
+  items.forEach(item => (byDay[item.day_of_week] ||= []).push(item));
+  container.innerHTML = DAY_ORDER.filter(day => byDay[day]).map(day => `
+    <div class="day-group">
+      <h3 class="day-heading">${escapeHtml(day)}</h3>
+      ${byDay[day].map(item => `
+        <article class="schedule-item">
+          <div><span class="eyebrow">${escapeHtml(formatTime(item.start_time))} – ${escapeHtml(formatTime(item.end_time))}</span><h3>${escapeHtml(item.course_code)}</h3></div>
+          <div class="schedule-time"><span>${escapeHtml(item.building)}</span>
+            <button class="link-button danger" type="button" data-delete="${Number(item.schedule_id)}" aria-label="Remove ${escapeHtml(item.course_code)} on ${escapeHtml(day)}">Remove</button></div>
+        </article>`).join("")}
+    </div>`).join("");
+}
+
+function renderGaps(items) {
+  const container = document.getElementById("gapList");
+  const gaps = [];
+  DAY_ORDER.forEach(day => {
+    const classes = items.filter(i => i.day_of_week === day);
+    for (let i = 0; i < classes.length - 1; i++) {
+      const freeFrom = classes[i].end_time;
+      const freeTo = classes[i + 1].start_time;
+      const minutes = toMinutes(freeTo) - toMinutes(freeFrom);
+      if (minutes >= MIN_GAP) gaps.push({ day, freeFrom, freeTo, minutes, after: classes[i] });
+    }
+  });
+  if (!gaps.length) {
+    container.innerHTML = '<p class="message">No gaps of 30 minutes or more between classes yet.</p>';
+    return;
+  }
+  container.innerHTML = gaps.map(gap => {
+    const params = new URLSearchParams({ day: gap.day, start: gap.freeFrom, end: gap.freeTo, from: gap.after.building_id });
+    const hours = Math.floor(gap.minutes / 60), mins = gap.minutes % 60;
+    const length = (hours ? `${hours} hr ` : "") + (mins ? `${mins} min` : "");
+    return `<article class="gap-item">
+      <div><span class="eyebrow">${escapeHtml(gap.day)} · ${escapeHtml(length.trim())}</span>
+      <p>${escapeHtml(formatTime(gap.freeFrom))} – ${escapeHtml(formatTime(gap.freeTo))} after ${escapeHtml(gap.after.course_code)}</p></div>
+      <a class="secondary-button small" href="/search.html?${params}">Find a study spot</a>
+    </article>`;
+  }).join("");
+}
+
 async function loadSchedule() {
   const container = document.getElementById("scheduleList");
-  try {
-    const res = await fetch("/schedule/1");
-    if (!res.ok) throw new Error("Request failed");
-    const data = await res.json();
-    if (!data.length) { container.innerHTML = '<p class="message">No schedule has been added for this student yet.</p>'; return; }
-    container.innerHTML = data.map(item => `
-      <article class="schedule-item">
-        <div><span class="eyebrow">${item.day_of_week}</span><h3>${item.course_code}</h3></div>
-        <div class="schedule-time">${item.start_time} – ${item.end_time}<br><span>${item.building}</span></div>
-      </article>`).join("");
-  } catch (error) { container.innerHTML = '<p class="message error-message">We could not load the schedule.</p>'; }
+  const result = await fetchJson(`/schedule/${STUDENT_ID}`);
+  if (!result.ok) {
+    container.innerHTML = '<p class="message error-message">We could not load the schedule.</p>';
+    return;
+  }
+  renderSchedule(result.data);
+  renderGaps(result.data);
 }
+
+document.getElementById("scheduleList").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-delete]");
+  if (!button) return;
+  button.disabled = true;
+  const result = await fetchJson(`/schedule/${STUDENT_ID}/${button.dataset.delete}`, { method: "DELETE" });
+  if (!result.ok) { button.disabled = false; alert(errorText(result, "Could not remove that class.")); return; }
+  loadSchedule();
+});
+
+document.getElementById("classForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("classStatus");
+  const payload = {
+    course_code: document.getElementById("course_code").value.trim(),
+    day_of_week: document.getElementById("class_day").value,
+    start_time: document.getElementById("class_start").value,
+    end_time: document.getElementById("class_end").value,
+    building_id: document.getElementById("class_building").value,
+  };
+  if (!payload.course_code) { showMessage(status, "Please enter a course code.", "error"); return; }
+  if (!payload.start_time || !payload.end_time || toMinutes(payload.end_time) <= toMinutes(payload.start_time)) {
+    showMessage(status, "End time must be later than start time.", "error"); return;
+  }
+  const result = await fetchJson(`/schedule/${STUDENT_ID}`, { method: "POST", body: payload });
+  if (!result.ok) { showMessage(status, errorText(result, "Could not add that class."), "error"); return; }
+  showMessage(status, `${payload.course_code.toUpperCase()} added.`, "success");
+  document.getElementById("course_code").value = "";
+  loadSchedule();
+});
+
 loadSchedule();
 </script>
-</body>
-</html>
+{% endblock %}

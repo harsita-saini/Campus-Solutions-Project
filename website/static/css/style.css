@@ -649,3 +649,449 @@ button:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* Shared additions: navigation state, accessibility, status badges    */
+/* ------------------------------------------------------------------ */
+
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 10;
+    padding: 0.6rem 1rem;
+    color: var(--navy-deep);
+    background: var(--amber);
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.brand {
+    color: var(--paper);
+    text-decoration: none;
+}
+
+.topbar nav a {
+    padding-bottom: 0.2rem;
+    border-bottom: 2px solid transparent;
+}
+
+.topbar nav a.is-active {
+    color: var(--paper);
+    font-weight: 700;
+    border-bottom-color: var(--amber);
+}
+
+.topbar nav a.is-active:hover {
+    text-decoration: none;
+}
+
+a {
+    color: var(--blue-text);
+}
+
+.text-link {
+    color: var(--blue-text);
+    font-weight: 600;
+}
+
+.link-button {
+    min-height: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    color: var(--amber);
+    background: none;
+}
+
+.link-button.danger {
+    color: #9b2c2c;
+    font-size: 0.9rem;
+}
+
+.link-button.danger:hover {
+    color: #7A1F1F;
+}
+
+.secondary-button.small {
+    min-height: 0;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.9rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+a.primary-button,
+a.secondary-button {
+    display: inline-block;
+    text-decoration: none;
+}
+
+a.primary-button {
+    color: var(--paper);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Checkboxes should not inherit the 48px text-input sizing. */
+.check-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.check-field input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--blue);
+}
+
+.field-align {
+    align-self: end;
+    min-height: 48px;
+}
+
+.honeypot {
+    position: absolute;
+    left: -9999px;
+}
+
+.message[hidden] {
+    display: none;
+}
+
+/* Home search form */
+
+.field-search,
+.form-extras {
+    grid-column: 1 / -1;
+}
+
+.form-extras {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+}
+
+input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* Open / closed status */
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.65rem 0 0;
+    padding: 0.15rem 0.65rem 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-open { color: #1E6B45; background: #E3F4EA; }
+.status-later { color: var(--amber-text); background: var(--amber-soft); }
+.status-closed { color: #7A1F1F; background: #FBEAEA; }
+.status-unknown { color: var(--muted); background: var(--sky); }
+
+.hours-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.hours-list div {
+    display: contents;
+}
+
+.hours-list dt {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.hours-list dd {
+    margin: 0;
+}
+
+.card-link {
+    margin: 1rem 0 0;
+}
+
+/* Best Match */
+
+.context-line {
+    max-width: 760px;
+    margin: 1.5rem 0 0;
+    color: var(--muted);
+}
+
+.results-count {
+    margin: 0;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.resource-card.is-top {
+    border: 2px solid var(--amber);
+    box-shadow: 0 10px 24px rgba(242, 169, 59, 0.18);
+}
+
+.top-pick {
+    display: inline-block;
+    margin-right: 0.6rem;
+    padding: 0.1rem 0.55rem;
+    color: var(--amber-text);
+    background: var(--amber-soft);
+    border-radius: 6px;
+    font-family: var(--body);
+    font-size: 0.8rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.score-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 0.75rem;
+}
+
+.meter {
+    flex: 1;
+    max-width: 220px;
+    height: 8px;
+    overflow: hidden;
+    background: var(--sky);
+    border-radius: 999px;
+}
+
+.meter span {
+    display: block;
+    height: 100%;
+    background: var(--blue);
+    border-radius: 999px;
+}
+
+.reasons {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--muted);
+}
+
+.reasons li + li {
+    margin-top: 0.15rem;
+}
+
+/* My Schedule */
+
+.schedule-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.side-stack {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.panel-heading {
+    margin-bottom: 1rem;
+}
+
+.panel-heading .card-note {
+    margin: 0.25rem 0 0;
+}
+
+.day-group + .day-group {
+    margin-top: 1.25rem;
+}
+
+.day-heading {
+    margin: 0 0 0.5rem;
+    color: var(--blue-text);
+    font-family: var(--body);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.schedule-list .day-group {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.schedule-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+}
+
+.gap-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.gap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: var(--amber-soft);
+    border-radius: 10px;
+}
+
+.gap-item p {
+    margin: 0.15rem 0 0;
+}
+
+.gap-item .eyebrow {
+    color: var(--amber-text);
+}
+
+.compact-grid {
+    gap: 0.9rem;
+}
+
+.stack-form {
+    display: grid;
+    gap: 1.15rem;
+}
+
+.narrow-panel {
+    max-width: 460px;
+}
+
+/* Admin review */
+
+.review-card .facts a {
+    word-break: break-all;
+}
+
+.review-grid {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+}
+
+.review-card .form-actions {
+    margin-top: 1.25rem;
+}
+
+.day-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.day-picker legend {
+    margin-bottom: 0.5rem;
+    color: var(--navy);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* Footer */
+
+.footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+}
+
+.footer-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.footer-links a,
+.footer-links .link-button {
+    color: #C5D4E3;
+}
+
+.inline-form {
+    display: inline;
+}
+
+@media (max-width: 900px) {
+    .schedule-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .schedule-time {
+        align-items: flex-start;
+    }
+
+    .gap-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media print {
+    .topbar nav,
+    .search-wrap,
+    .site-footer,
+    .skip-link {
+        display: none;
+    }
+
+    .hero {
+        padding: 1rem 0;
+    }
+}
